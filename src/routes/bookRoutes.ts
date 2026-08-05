@@ -1,0 +1,21 @@
+import { Router } from "express"
+import { createBook, deleteBook, getAllBookReaders, getAvailableBooks, getAveragePages, getBookById, getBookReaders, getBooks, getOldestBooks, getRecentlyAddedBooks, getTotalBookCount, getUnavailableBooks, updateBook } from "../controllers/bookController.js"
+
+
+export const bookRouter = Router()
+
+bookRouter.get('/books', getBooks)
+bookRouter.post('/books', createBook)
+bookRouter.get('/books/recent', getRecentlyAddedBooks)
+bookRouter.get('/books/oldest', getOldestBooks)
+bookRouter.get('/books/:id', getBookById)
+bookRouter.put('/books/:id', updateBook)
+bookRouter.delete('/books/:id', deleteBook)
+bookRouter.get('/books/:id/readers', getBookReaders)
+
+//Stat Routes
+bookRouter.get('/stats/books/count', getTotalBookCount)
+bookRouter.get('/stats/books/available', getAvailableBooks)
+bookRouter.get('/stats/books/unavailable', getUnavailableBooks)
+bookRouter.get('/stats/books/average-pages', getAveragePages)
+bookRouter.get('/stats/books/readers', getAllBookReaders)

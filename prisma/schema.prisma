@@ -1,0 +1,83 @@
+/*
+  Incase of future migrations, first run npx prisma migrate dev --create-only
+  Then go to newly created migration.sql file 
+  Modify "dueDate" column in "borrows" table with "dueDate" DATE GENERATED ALWAYS AS ("borrowedAt" + INTERVAL '7 days') STORED,
+  Then run npx prisma migrate dev
+*/
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+//Author --- 1:N --- Book
+model Author{
+  id Int @id @default(autoincrement())
+  name String
+  email String @unique
+  books Book[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime? @updatedAt
+
+  @@map("authors")
+}
+
+//Category --- 1:N --- Book
+model Category{
+  id Int @id @default(autoincrement())
+  name String @unique
+  books Book[]
+
+  @@map("categories")
+}
+
+//Book --- N:M --- BorrowRecord
+model Book{
+  id Int @id @default(autoincrement())
+  title String
+  isbn String @unique
+  publishedYear Int
+  pages Int
+  available Boolean @default(true)
+  authorId Int
+  author Author @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  categoryId Int @default(0)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: SetDefault)
+  createdAt DateTime @default(now())
+  borrowRecords BorrowRecord[]
+  updatedAt DateTime? @updatedAt
+
+  @@map("books")
+}
+
+//Reader --- 1:N --- BorrowRecod
+model Reader{
+  id Int @id @default(autoincrement())
+  firstName String
+  lastName String
+  email String @unique
+  membershipNumber Decimal @unique @db.Decimal(14,0)
+  borrowRecords BorrowRecord[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime? @updatedAt
+
+  @@map("readers")
+}
+
+
+model BorrowRecord{
+  id Int @id @default(autoincrement())
+  readerId Int
+  readers Reader @relation(fields: [readerId], references: [id], onDelete: Cascade)
+  bookId Int
+  books Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  borrowedAt DateTime @default(now())
+  dueDate DateTime? @db.Date @default(dbgenerated())
+  returned Boolean @default(false)
+  updatedAt DateTime? @updatedAt
+
+  @@map("borrows")
+}
