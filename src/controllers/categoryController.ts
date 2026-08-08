@@ -5,7 +5,7 @@ import { Prisma, prisma } from "../config/prisma.js"
 export async function createCategory(req: Request, res: Response, next: NextFunction){
   try{
     const body: Prisma.CategoryCreateInput = req.body
-    if(!body) return res.status(400).json({Error: "Body must not be empty"})
+    if(!body || Object.keys(body).length === 0) return res.status(400).json({Error: "Body must not be empty"})
     if(!body.name) return res.status(400).json({Error: "name is required"})
 
     const category = await prisma.category.create({data: body})
@@ -63,8 +63,8 @@ export async function updateCategory(req: Request, res: Response, next: NextFunc
     const id = Number(req.params.id)
     if(Number.isNaN(id)) return res.status(400).json({Error: "id must be a number"})
 
-    const body: Prisma.CategoryCreateInput = req.body
-    if(!body) return res.status(400).json({Error: "Body must not be empty"})
+    const body: Prisma.CategoryUpdateInput = req.body
+    if(!body || Object.keys(body).length === 0) return res.status(400).json({Error: "Body must not be empty"})
     if(!body.name) return res.status(400).json({Error: "name is required"})
 
     const oldCategory = await prisma.category.findUnique({where: {id: id}})
@@ -94,30 +94,27 @@ export async function deleteCategory(req: Request, res: Response, next: NextFunc
 //Stats
 export async function getCategoryBookCount(req: Request, res: Response, next: NextFunction){
   try{
-    const categories = await prisma.category.findMany({select: {name: true, id: true, books: {select: {id: true}}}, orderBy: {id: 'asc'}})
+    const categories = await prisma.category.findMany({select: {name: true, id: true}, orderBy: {id: 'asc'}})
+    const books = await prisma.book.findMany({select: {categoryId: true}, orderBy: {id: 'asc'}})
 
-    const bookCount = categories.map((category) => category.books.length)
-    const bookCategoryIds = categories.map((category) => category.books.map((book) => book.id))
-    
-    const categoryIds = categories.map((obj) => obj.id)
-    const categoryNames = categories.map((obj) => obj.name)
-
+    const bookCategoryIds = books.map((book) => book.categoryId).sort((a, b) => a - b)
+    const categoryIds = categories.map((category) => category.id)
+    const categoryNames = categories.map((category) => category.name)
     const categoryObj = Object.fromEntries(categoryIds.map((id, i) => [id, categoryNames[i]]))
-    const bookCategoryObj = Object.fromEntries(bookCategoryIds.map((bookCategoryIdArr, i) => [i, bookCategoryIdArr.length]))
 
     const info = []
-    const categoryKeys = Object.keys(categoryObj)
-
+    const categoryKeys = Object.keys(categoryObj).map(Number)
     for(let i = 0; i < categoryKeys.length; i++){
       const categoryKey = categoryKeys[i]
-      if (categoryKey && Object.keys(bookCategoryObj).includes(categoryKey)){
-        info.push({category: Object.values(categoryObj)[i], books: bookCount[i]})
+      let bookCount = 0
+      for (let categoryId of bookCategoryIds){
+        if(categoryId === categoryKey){
+          bookCount += 1
+        }
       }
-      else{
-        info.push({category: categoryNames[i], books: 0})
-      }
+      info.push({category: Object.values(categoryObj)[i], books: bookCount})
     }
-    return res.status(200).json({info: info})
+    return res.status(200).json({categoryInfo: info})
   }
   catch(error){
     next(error)
