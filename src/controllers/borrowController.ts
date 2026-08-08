@@ -10,7 +10,7 @@ interface BorrowRecordBody{
 export async function createBorrowRecord(req: Request, res: Response, next: NextFunction) {
   try{
     const body: BorrowRecordBody = req.body
-    if(!body) return res.status(400).json({Error: "Body must not be empty"})
+    if(!body || Object.keys(body).length === 0) return res.status(400).json({Error: "Body must not be empty"})
     if(!body.bookId || !body.readerId) return res.status(400).json({Error: "Both readerId and bookId are required"})
 
     const reader = await prisma.reader.findUnique({where: {id: body.readerId}})
@@ -44,7 +44,7 @@ export async function returnBook(req: Request, res: Response, next: NextFunction
     const book = await prisma.book.findUnique({where: {id: body.bookId}})
     if(!reader || !book) return res.status(404).json({Error: `Reader with id ${body.readerId} or book with id ${body.bookId} does not exist`})
     
-    const returned = await prisma.borrowRecord.update({where: {id: id, readerId: body.readerId, bookId: body.bookId, retured: false}, data: {retured: true}})
+    const returned = await prisma.borrowRecord.update({where: {id: id, readerId: body.readerId, bookId: body.bookId, returned: false}, data: {returned: true}})
     
     await prisma.book.update({where: {id: body.bookId}, data: {available: true}})
     
@@ -78,7 +78,7 @@ export async function getBorrowedBooks(req: Request, res: Response, next: NextFu
 export async function getOverdueBooks(req: Request, res: Response, next: NextFunction) {
   try{
     const now = new Date()
-    const record = await prisma.borrowRecord.findMany({where: {dueDate: {lt: now}, retured: false}, orderBy: {dueDate: 'asc'}, select: {books: {select: {id: true, title: true}}, dueDate: true, readers: {select: {firstName: true, lastName: true}}}})
+    const record = await prisma.borrowRecord.findMany({where: {dueDate: {lt: now}, returned: false}, orderBy: {dueDate: 'asc'}, select: {books: {select: {id: true, title: true}}, dueDate: true, readers: {select: {firstName: true, lastName: true}}}})
     return res.status(200).json({overdueBookInfo: record})
   }
   catch(error){
