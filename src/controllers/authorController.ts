@@ -5,7 +5,7 @@ import { Prisma, prisma } from "../config/prisma.js"
 export async function createAuthor(req: Request, res: Response, next: NextFunction){
   try{
     const body: Prisma.AuthorCreateInput  = req.body
-    if(!body) return res.status(400).json({Error: "Body must not be empty"})
+    if(!body || Object.keys(body).length === 0) return res.status(400).json({Error: "Body must not be empty"})
     if(!body.name || !body.email) return res.status(400).json({Error: "Both name and email are required"})
 
     const author = await prisma.author.create({data: body})
@@ -63,9 +63,8 @@ export async function updateAuthor(req: Request, res: Response, next: NextFuncti
     const id = Number(req.params.id)
     if(Number.isNaN(id)) return res.status(400).json({Error: "id must be a number"})
 
-    const body: Prisma.AuthorCreateInput = req.body
-    if(!body) return res.status(400).json({Error: "Body must not be empty"})
-    if(!body.name || !body.email) return res.status(400).json({Error: "Both name and email are required"})
+    const body: Prisma.AuthorUpdateInput = req.body
+    if(!body || Object.keys(body).length === 0) return res.status(400).json({Error: "Body must not be empty"})
 
     const author = await prisma.author.update({where: {id: id}, data: body})
 

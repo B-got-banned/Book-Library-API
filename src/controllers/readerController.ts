@@ -5,7 +5,7 @@ import { Prisma, prisma } from "../config/prisma.js"
 export async function createReader(req: Request, res: Response, next: NextFunction){
   try{
     const body: Prisma.ReaderCreateInput = req.body
-    if(!body) return res.status(400).json({Error: "Body must not be empty"})
+    if(!body || Object.keys(body).length === 0) return res.status(400).json({Error: "Body must not be empty"})
     if(!body.firstName || !body.lastName || !body.email || !body.membershipNumber) return res.status(400).json({Error: "firstName, lastName, email and membershipNumber are required"})
 
     const reader = await prisma.reader.create({data: body})
@@ -65,9 +65,8 @@ export async function updateReader(req: Request, res: Response, next: NextFuncti
     const id = Number(req.params.id)
     if(Number.isNaN(id)) return res.status(400).json({Error: "id must be a number"})
 
-    const body: Prisma.ReaderCreateInput = req.body
-    if(!body) return res.status(400).json({Error: "Body must not be empty"})
-    if(!body.firstName || !body.lastName || !body.email || !body.membershipNumber) return res.status(400).json({Error: "firstName, lastName, email and membershipNumber are required"})
+    const body: Prisma.ReaderUpdateInput = req.body
+    if(!body || Object.keys(body).length === 0) return res.status(400).json({Error: "Body must not be empty"})
 
     const reader = await prisma.reader.update({where: {id: id}, data: body})
 

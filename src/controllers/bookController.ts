@@ -5,7 +5,7 @@ import { Prisma, prisma } from "../config/prisma.js"
 export async function createBook(req: Request, res: Response, next: NextFunction){
   try{
     const body: Prisma.BookCreateInput = req.body
-    if(!body) return res.status(400).json({Error: "Body must not be empty"})
+    if(!body || Object.keys(body).length === 0) return res.status(400).json({Error: "Body must not be empty"})
     if(!body.author || !body.isbn || !body.pages || !body.publishedYear || !body.title) return res.status(400).json({Error: "author, isbn, pages, publishedYear and title are required"})
 
     const book = await prisma.book.create({data: body})
@@ -126,9 +126,8 @@ export async function updateBook(req: Request, res: Response, next: NextFunction
     const id = Number(req.params.id)
     if(Number.isNaN(id)) return res.status(400).json({Error: "id must be a number"})
 
-    const body: Prisma.BookCreateInput = req.body
-    if(!body) return res.status(400).json({Error: "Body must not be empty"})
-    if(!body.author || !body.isbn || !body.pages || !body.publishedYear || !body.title) return res.status(400).json({Error: "author, isbn, pages, publishedYear and title are required"})
+    const body: Prisma.BookUpdateInput = req.body
+    if(!body || Object.keys(body).length === 0) return res.status(400).json({Error: "Body must not be empty"})
 
     const book = await prisma.book.update({where: {id: id}, data: body})
 

@@ -9,7 +9,7 @@ bookRouter.post('/books', createBook)
 bookRouter.get('/books/recent', getRecentlyAddedBooks)
 bookRouter.get('/books/oldest', getOldestBooks)
 bookRouter.get('/books/:id', getBookById)
-bookRouter.put('/books/:id', updateBook)
+bookRouter.patch('/books/:id', updateBook)
 bookRouter.delete('/books/:id', deleteBook)
 bookRouter.get('/books/:id/readers', getBookReaders)
 

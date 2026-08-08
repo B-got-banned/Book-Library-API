@@ -157,7 +157,7 @@ npm start
 | POST   | `/authors`           | Create an author               |
 | GET    | `/authors`           | Get all authors                |
 | GET    | `/authors/:id`       | Get an author by ID            |
-| PUT    | `/authors/:id`       | Update an author               |
+| PATCH  | `/authors/:id`       | Update an author               |
 | DELETE | `/authors/:id`       | Delete an author               |
 | GET    | `/authors/:id/books` | Get books written by an author |
 
@@ -170,7 +170,7 @@ npm start
 | POST   | `/categories`           | Create a category       |
 | GET    | `/categories`           | Get all categories      |
 | GET    | `/categories/:id`       | Get category by ID      |
-| PUT    | `/categories/:id`       | Update category         |
+| PATCH  | `/categories/:id`       | Update category         |
 | DELETE | `/categories/:id`       | Delete category         |
 | GET    | `/categories/:id/books` | Get books in a category |
 
@@ -183,7 +183,7 @@ npm start
 | POST   | `/books`             | Create a book               |
 | GET    | `/books`             | Get all books               |
 | GET    | `/books/:id`         | Get a book by ID            |
-| PUT    | `/books/:id`         | Update a book               |
+| PATCH  | `/books/:id`         | Update a book               |
 | DELETE | `/books/:id`         | Delete a book               |
 | GET    | `/books/recent`      | Recently added books        |
 | GET    | `/books/oldest`      | Oldest published books      |
@@ -198,7 +198,7 @@ npm start
 | POST   | `/readers`           | Register a reader          |
 | GET    | `/readers`           | Get all readers            |
 | GET    | `/readers/:id`       | Get reader by ID           |
-| PUT    | `/readers/:id`       | Update reader              |
+| PATCH  | `/readers/:id`       | Update reader              |
 | DELETE | `/readers/:id`       | Delete reader              |
 | GET    | `/readers/:id/books` | Books borrowed by a reader |
 
