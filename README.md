@@ -1,4 +1,4 @@
-# Library Management API (Re:Book Management API)
+# Library Management API (Re:Book Library API)
 
 A RESTful Library Management API built with **Node.js, TypeScript, Express.js, PostgreSQL, and Prisma ORM**.
 
