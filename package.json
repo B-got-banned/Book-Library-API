@@ -1,7 +1,7 @@
 {
-  "name": "book-library-api",
-  "version": "1.0.0",
-  "description": "A RESTful Book Library API built with Node.js, Express, TypeScript, PostgreSQL, and Prisma ORM",
+  "name": "library-management-api",
+  "version": "2.0.0",
+  "description": "A RESTful Library Management API built with Node.js, Express, TypeScript, PostgreSQL, and Prisma ORM",
   "main": "./dist/index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",

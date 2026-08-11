@@ -49,9 +49,10 @@ export async function getAuthorBooks(req: Request, res: Response, next: NextFunc
     const author = await prisma.author.findUnique({where: {id: id}})
     if(!author) return res.status(404).json({Error: `Author with id ${id} does not exist`})
 
-    const books = await prisma.book.findMany({where: {authorId: id}, orderBy: {id: 'asc'}, select: {title: true} })
+    const books = await prisma.book.findMany({where: {authorId: id}, orderBy: {title: 'asc'}, include: {bookInstances: true}})
+    const bookDetails = books.map((book) => ({title: book.title, isbn: book.isbn, publishedYear: book.publishedYear, pages: book.pages, authorId: book.authorId, categoryId: book.categoryId, copies: book.bookInstances.length, createdAt: book.createdAt, updatedAt: book.updatedAt}))
 
-    return res.status(200).json({author: author.name, books: books})
+    return res.status(200).json({author: author.name, books: bookDetails})
   }
   catch(error){
     next(error)
@@ -65,7 +66,11 @@ export async function updateAuthor(req: Request, res: Response, next: NextFuncti
 
     const body: Prisma.AuthorUpdateInput = req.body
     if(!body || Object.keys(body).length === 0) return res.status(400).json({Error: "Body must not be empty"})
-
+    
+    const prevAuthor = await prisma.author.findUnique({where: {id: id}})
+    if(body.name === prevAuthor?.name) return res.status(400).json({Error: "The value of name must be modified"})
+    if(body.email === prevAuthor?.email) return res.status(400).json({Error: "The value of email must be modified"})
+    
     const author = await prisma.author.update({where: {id: id}, data: body})
 
     return res.status(200).json({info: "Author updated successfully", updatedAuthor: author})
@@ -92,29 +97,28 @@ export async function deleteAuthor(req: Request, res: Response, next: NextFuncti
 //Stats
 export async function getAuthorBookCount(req: Request, res: Response, next: NextFunction){
   try{
-    const books = await prisma.book.groupBy({by: ['authorId'], _count: {id: true}, orderBy: {authorId: 'asc'}})
+    const books = await prisma.book.findMany()
     const authors = await prisma.author.findMany({orderBy: {id: 'asc'}})
 
-    const bookCount = books.map((obj) => obj._count.id)
-    const bookAuthorIds = books.map((obj) => obj.authorId)
+    const bookAuthorIds = books.map((book) => book.authorId)
     
-    const authorIds = authors.map((obj) => obj.id)
-    const authorNames = authors.map((obj) => obj.name)
+    const authorIds = authors.map((author) => author.id)
+    const authorNames = authors.map((author) => author.name)
 
     const authorObj = Object.fromEntries(authorIds.map((id, i) => [id, authorNames[i]]))
-    const bookAuthorObj = Object.fromEntries(bookAuthorIds.map((id, i) => [id, bookCount[i]]))
 
     const info = []
-    const authorKeys = Object.keys(authorObj)
+    const authorKeys = Object.keys(authorObj).map(Number)
 
     for(let i = 0; i < authorNames.length; i++){
       const authorKey = authorKeys[i]
-      if (authorKey && Object.keys(bookAuthorObj).includes(authorKey)){
-        info.push({author: authorNames[i], books: bookCount[i]})
+      let bookCount = 0
+      for(let id of bookAuthorIds){
+        if(authorKey === id){
+          bookCount += 1
+        }
       }
-      else{
-        info.push({author: authorNames[i], books: 0})
-      }
+      info.push({author: authorNames[i], books: bookCount})
     }
     return res.status(200).json({info: info})
   }

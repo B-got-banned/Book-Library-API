@@ -5,6 +5,7 @@ import type { BorrowRecord } from "../generated/prisma/client.js"
 interface BorrowRecordBody{
   readerId: number
   bookId: number
+  borrowedAt?: string
 }
 
 export async function createBorrowRecord(req: Request, res: Response, next: NextFunction) {
@@ -14,16 +15,19 @@ export async function createBorrowRecord(req: Request, res: Response, next: Next
     if(!body.bookId || !body.readerId) return res.status(400).json({Error: "Both readerId and bookId are required"})
 
     const reader = await prisma.reader.findUnique({where: {id: body.readerId}})
-    const book = await prisma.book.findUnique({where: {id: body.bookId}})
+    const book = await prisma.bookInstance.findUnique({where: {id: body.bookId}})
+
     if(!reader) return res.status(404).json({Error: `Reader with id ${body.readerId} does not exist`})
-    if(!book) return res.status(404).json({Error: `Book with id ${body.bookId} does not exist`})
+    if(!book) return res.status(404).json({Error: `Book copy with id ${body.bookId} does not exist`})
 
-    if(book.available === false) return res.status(403).json({Error: `Book with id ${book.id} is currently unavailable`})
+    const bookInfo = await prisma.book.findUnique({where: {isbn: book?.isbn}})
+    if(book.available === false) return res.status(403).json({Error: `Copy of ${bookInfo?.title} with id ${book.id} is currently unavailable`})
       
-    await prisma.book.update({where: {id: body.bookId}, data:{available: false}})
+    await prisma.bookInstance.update({where: {id: body.bookId}, data:{available: false}})
 
-    const borrows = await prisma.borrowRecord.create({data: body})
-    return res.status(201).json({info: `Book with id ${body.bookId} borrowed successfully`, borrowInfo: borrows})
+    const borrows = await prisma.borrowRecord.create({data: body, include: {bookInstance: {include: {book: {select: {title: true}}}}}})
+    const borrowInfo = {book: borrows.bookInstance.book.title, bookId: borrows.bookId, borrowId: borrows.id, readerId: borrows.readerId, borrowedAt: borrows.borrowedAt, dueDate: borrows.dueDate, returned: borrows.returned}
+    return res.status(201).json({info: `Copy of ${bookInfo?.title} with id ${book.id} borrowed successfully`, borrowInfo: borrowInfo})
   }
   catch(error){
     next(error)
@@ -41,14 +45,14 @@ export async function returnBook(req: Request, res: Response, next: NextFunction
     if(!body.bookId || !body.readerId) return res.status(400).json({Error: "Both readerId and bookId are required"})
 
     const reader = await prisma.reader.findUnique({where: {id: body.readerId}})
-    const book = await prisma.book.findUnique({where: {id: body.bookId}})
-    if(!reader || !book) return res.status(404).json({Error: `Reader with id ${body.readerId} or book with id ${body.bookId} does not exist`})
+    const book = await prisma.bookInstance.findUnique({where: {id: body.bookId}})
+    if(!reader || !book) return res.status(404).json({Error: `Reader with id ${body.readerId} or book copy with id ${body.bookId} does not exist`})
     
     const returned = await prisma.borrowRecord.update({where: {id: id, readerId: body.readerId, bookId: body.bookId, returned: false}, data: {returned: true}})
     
-    await prisma.book.update({where: {id: body.bookId}, data: {available: true}})
+    await prisma.bookInstance.update({where: {id: body.bookId}, data: {available: true}})
     
-    return res.status(200).json({info: `Reader with id ${body.readerId} has successfully returned book with id ${body.bookId}`, bookReturnState: returned.returned})
+    return res.status(200).json({info: `Reader with id ${body.readerId} has successfully returned book copy with id ${body.bookId}`, bookReturnState: returned.returned})
   }
   catch(error){
     next(error)
@@ -78,7 +82,7 @@ export async function getBorrowedBooks(req: Request, res: Response, next: NextFu
 export async function getOverdueBooks(req: Request, res: Response, next: NextFunction) {
   try{
     const now = new Date()
-    const record = await prisma.borrowRecord.findMany({where: {dueDate: {lt: now}, returned: false}, orderBy: {dueDate: 'asc'}, select: {books: {select: {id: true, title: true}}, dueDate: true, readers: {select: {firstName: true, lastName: true}}}})
+    const record = await prisma.borrowRecord.findMany({where: {dueDate: {lt: now}, returned: false}, orderBy: {dueDate: 'asc'}, select: {dueDate: true, readers: {select: {id: true, firstName: true, lastName: true}}, returned: true}})
     return res.status(200).json({overdueBookInfo: record})
   }
   catch(error){

@@ -34,23 +34,34 @@ model Category{
   @@map("categories")
 }
 
-//Book --- N:M --- BorrowRecord
+
+//BookDetail --- 1:N --- BookInstance
 model Book{
-  id Int @id @default(autoincrement())
+  isbn String @id
   title String
-  isbn String @unique
   publishedYear Int
   pages Int
-  available Boolean @default(true)
   authorId Int
   author Author @relation(fields: [authorId], references: [id], onDelete: Cascade)
   categoryId Int @default(0)
   category Category @relation(fields: [categoryId], references: [id], onDelete: SetDefault)
+  bookInstances BookInstance[]
   createdAt DateTime @default(now())
-  borrowRecords BorrowRecord[]
   updatedAt DateTime? @updatedAt
 
   @@map("books")
+}
+
+//BookInstance --- 1:N --- BorrowRecord
+model BookInstance{
+  id Int @id @default(autoincrement())
+  isbn String
+  available Boolean @default(true)
+  borrowRecords BorrowRecord[]
+  book Book @relation(fields: [isbn], references: [isbn], onDelete: Cascade)
+  addedAt DateTime @default(now())
+
+  @@map("copies")
 }
 
 //Reader --- 1:N --- BorrowRecod
@@ -67,13 +78,13 @@ model Reader{
   @@map("readers")
 }
 
-
+// Other side of Reader --- 1:N --- BorrowRecord and BookInstance --- 1:N --- BorrowRecord
 model BorrowRecord{
   id Int @id @default(autoincrement())
   readerId Int
   readers Reader @relation(fields: [readerId], references: [id], onDelete: Cascade)
   bookId Int
-  books Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  bookInstance BookInstance @relation(fields: [bookId], references: [id], onDelete: Cascade)
   borrowedAt DateTime @default(now())
   dueDate DateTime? @db.Date @default(dbgenerated())
   returned Boolean @default(false)

@@ -17,7 +17,7 @@ app.use(express.json())
 
 app.use(logger)
 
-app.get('/', (req: Request, res: Response, next: NextFunction) => res.status(200).json({info: "Welcome to my Book Library API :D"}))
+app.get('/', (req: Request, res: Response, next: NextFunction) => res.status(200).json({info: "Welcome to my Library Management API :D"}))
 app.use(authorRouter)
 app.use(bookRouter)
 app.use(borrowRouter)
